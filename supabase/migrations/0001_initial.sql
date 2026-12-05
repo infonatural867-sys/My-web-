@@ -76,7 +76,25 @@ alter table public.guide_translations enable row level security;
 alter table public.admin_audit_logs enable row level security;
 
 create policy "users read own profile" on public.profiles for select to authenticated using (auth.uid() = id);
-create policy "users update own display name" on public.profiles for update to authenticated using (auth.uid() = id) with check (auth.uid() = id and role = (select p.role from public.profiles p where p.id = auth.uid()));
+-- Prevent authenticated users from changing their own role. Trusted service-role
+-- operations (auth.uid() is null) may provision roles after server-side authorization.
+create or replace function public.prevent_self_role_change()
+returns trigger language plpgsql security definer set search_path = public
+as $
+begin
+  if auth.uid() is not null and new.role is distinct from old.role then
+    raise exception 'profile role changes require privileged administration';
+  end if;
+  return new;
+end;
+$;
+drop trigger if exists profiles_prevent_self_role_change on public.profiles;
+create trigger profiles_prevent_self_role_change
+before update on public.profiles
+for each row execute function public.prevent_self_role_change();
+
+create policy "users update own display name" on public.profiles
+for update to authenticated using (auth.uid() = id) with check (auth.uid() = id);
 create policy "public read categories" on public.scam_categories for select to anon, authenticated using (true);
 create policy "users create own reports" on public.scam_reports for insert to authenticated with check (auth.uid() = user_id and status = 'pending');
 create policy "users read own reports" on public.scam_reports for select to authenticated using (auth.uid() = user_id);
