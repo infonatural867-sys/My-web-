@@ -1,0 +1,11 @@
+name = "safebondhu-api"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+[vars]
+APP_ENV = "production"
+
+# Add secrets with:
+# wrangler secret put SUPABASE_URL
+# wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+# wrangler secret put TURNSTILE_SECRET_KEY
