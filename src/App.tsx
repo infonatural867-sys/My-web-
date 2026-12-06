@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ShieldCheck, Link2, MessageSquareText, Phone, CreditCard, AlertTriangle, BookOpen, Menu, X, ArrowRight, SearchCheck, LockKeyhole } from "lucide-react";
+import { ShieldCheck, Link2, MessageSquareText, Phone, CreditCard, AlertTriangle, Menu, X, ArrowRight, SearchCheck, LockKeyhole } from "lucide-react";
 
 type Kind = "message" | "url" | "phone" | "upi";
 type ScanResult = { level: "high" | "suspicious" | "unknown"; title: string; reasons: string[] };
