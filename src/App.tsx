@@ -17,12 +17,48 @@ function analyze(kind: Kind, value: string): ScanResult {
   if (kind === "url") {
     try {
       const u = new URL(v);
+      const hostname = u.hostname.toLowerCase().replace(/\.$/, "");
+      const socialPlatforms = [
+        { name: "Instagram", domains: ["instagram.com"], path: /^\/(p|reel|reels|stories|tv)\//i },
+        { name: "Facebook", domains: ["facebook.com", "fb.watch"], path: /^\// },
+        { name: "YouTube", domains: ["youtube.com", "youtu.be"], path: /^\// },
+        { name: "TikTok", domains: ["tiktok.com"], path: /^\// },
+        { name: "X", domains: ["x.com", "twitter.com"], path: /^\// }
+      ];
+      const platform = socialPlatforms.find(item =>
+        item.domains.some(domain => hostname === domain || hostname.endsWith("." + domain))
+      );
+      const mentionedBrand = socialPlatforms.find(item =>
+        item.domains.some(domain => {
+          const brand = domain.split(".")[0];
+          return hostname.includes(brand) && hostname !== domain && !hostname.endsWith("." + domain);
+        })
+      );
+
       if (!["http:", "https:"].includes(u.protocol)) reasons.push("অপ্রত্যাশিত URL protocol");
       if (u.protocol !== "https:") reasons.push("HTTPS ব্যবহার করা হচ্ছে না");
       if (u.username || u.password) reasons.push("লিংকে username/password রয়েছে");
-      if (u.hostname.includes("xn--")) reasons.push("Punycode domain — অক্ষর নকল করার ঝুঁকি থাকতে পারে");
-      if (/\d+\.\d+\.\d+\.\d+/.test(u.hostname)) reasons.push("ডোমেইনের বদলে সরাসরি IP ঠিকানা");
-      if (/(login|verify|kyc|wallet|bank|prize|claim|gift|update)/i.test(u.hostname + u.pathname)) reasons.push("লিংকে লগইন/যাচাই/পুরস্কার-সংক্রান্ত শব্দ রয়েছে");
+      if (hostname.includes("xn--")) reasons.push("Punycode domain — অক্ষর নকল করার ঝুঁকি থাকতে পারে");
+      if (/^\d+\.\d+\.\d+\.\d+$/.test(hostname)) reasons.push("ডোমেইনের বদলে সরাসরি IP ঠিকানা");
+
+      if (mentionedBrand) {
+        reasons.push("ডোমেইনে " + mentionedBrand.name + "-এর নাম আছে, কিন্তু এটি পরিচিত অফিসিয়াল ডোমেইন নয়");
+      } else if (platform) {
+        const isKnownContentLink = platform.path.test(u.pathname);
+        return {
+          level: "unknown",
+          title: platform.name + (isKnownContentLink ? " লিংক শনাক্ত হয়েছে — কনটেন্ট যাচাই করা যায়নি" : " ডোমেইন শনাক্ত হয়েছে — কনটেন্ট যাচাই করা যায়নি"),
+          reasons: [
+            "লিংকটি " + platform.name + "-এর পরিচিত ডোমেইনে রয়েছে।",
+            "পোস্ট, প্রোফাইল, মন্তব্য, অ্যাকাউন্টের সত্যতা বা পোস্টের ভিতরের লিংক পরীক্ষা করা হয়নি।",
+            "অফিসিয়াল প্ল্যাটফর্মেও প্রতারণামূলক পোস্ট বা অ্যাকাউন্ট থাকতে পারে। লিংকটি নিরাপদ—এমন নিশ্চয়তা নয়।"
+          ]
+        };
+      }
+
+      if (/(login|verify|kyc|wallet|bank|prize|claim|gift|update)/i.test(hostname + u.pathname)) {
+        reasons.push("লিংকে লগইন/যাচাই/পুরস্কার-সংক্রান্ত শব্দ রয়েছে");
+      }
     } catch { reasons.push("সঠিক URL format নয়"); }
   } else if (kind === "message") {
     if (/(urgent|immediately|তাড়াতাড়ি|এখনই|শেষ সুযোগ|account blocked|account suspended)/i.test(v)) reasons.push("জরুরি চাপ সৃষ্টি করার ভাষা রয়েছে");
