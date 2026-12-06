@@ -44,7 +44,6 @@ function analyze(kind: Kind, value: string): ScanResult {
       if (mentionedBrand) {
         reasons.push("ডোমেইনে " + mentionedBrand.name + "-এর নাম আছে, কিন্তু এটি পরিচিত অফিসিয়াল ডোমেইন নয়");
       } else if (platform && reasons.length === 0) {
-        const isKnownContentLink = platform.path.test(u.pathname);
         return {
           level: "suspicious",
           title: "সন্দেহজনক",
