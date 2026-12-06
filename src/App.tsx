@@ -46,8 +46,8 @@ function analyze(kind: Kind, value: string): ScanResult {
       } else if (platform && reasons.length === 0) {
         const isKnownContentLink = platform.path.test(u.pathname);
         return {
-          level: "unknown",
-          title: platform.name + (isKnownContentLink ? " লিংক শনাক্ত হয়েছে — কনটেন্ট যাচাই করা যায়নি" : " ডোমেইন শনাক্ত হয়েছে — কনটেন্ট যাচাই করা যায়নি"),
+          level: "suspicious",
+          title: "সন্দেহজনক",
           reasons: [
             "লিংকটি " + platform.name + "-এর পরিচিত ডোমেইনে রয়েছে।",
             "পোস্ট, প্রোফাইল, মন্তব্য, অ্যাকাউন্টের সত্যতা বা পোস্টের ভিতরের লিংক পরীক্ষা করা হয়নি।",
@@ -74,10 +74,10 @@ function analyze(kind: Kind, value: string): ScanResult {
     if (/(refund|cashback|reward|collect)/i.test(v)) reasons.push("শুধু UPI ID দেখে পেমেন্ট অনুরোধের সত্যতা যাচাই করা যায় না");
   }
   if (reasons.length >= 2 || (kind === "message" && reasons.some(x => /OTP|PIN|পাসওয়ার্ড/.test(x)))) {
-    return { level: "high", title: "উচ্চ ঝুঁকির সংকেত", reasons };
+    return { level: "high", title: "নিরাপদ নয়", reasons };
   }
-  if (reasons.length) return { level: "suspicious", title: "সতর্ক থাকুন", reasons };
-  return { level: "unknown", title: "যাচাই করা যায়নি", reasons: ["স্থানীয় প্রাথমিক পরীক্ষায় নির্দিষ্ট ঝুঁকির সংকেত মেলেনি। এটি নিরাপদ হওয়ার প্রমাণ নয়।"] };
+  if (reasons.length) return { level: "suspicious", title: "সন্দেহজনক", reasons };
+  return { level: "unknown", title: "নিরাপদ", reasons: [] };
 }
 
 export default function App() {
@@ -103,7 +103,7 @@ export default function App() {
       <section className="checker-section" id="checker"><div className="section-heading"><span className="eyebrow">ফ্রি প্রাথমিক পরীক্ষা</span><h2>কী যাচাই করতে চান?</h2><p>একটি ধরন বেছে নিয়ে তথ্য দিন। সংবেদনশীল তথ্য কখনও শেয়ার করবেন না।</p></div>
         <div className="checker-layout"><div className="check-tabs">{checks.map(c => <button key={c.id} className={active===c.id?"selected":""} onClick={() => changeKind(c.id)}><c.icon size={20}/><span><b>{c.label}</b><small>{c.hint}</small></span><ArrowRight size={16}/></button>)}</div>
         <div className="check-panel"><div className="panel-title"><selected.icon/><div><b>{selected.label}</b><small>তথ্যটি এখানে দিন</small></div></div><textarea value={value} onChange={e => {setValue(e.target.value);setResult(null)}} placeholder={selected.placeholder} rows={5} maxLength={active==="message"?3000:500}/><div className="input-foot"><span>{value.length} অক্ষর</span><span>OTP / PIN / পাসওয়ার্ড দেবেন না</span></div><button className="primary-btn full" onClick={runCheck} disabled={!value.trim()}><SearchCheck size={18}/> পরীক্ষা করুন</button>
-          {result && <div className={"result-card "+result.level}><div className="result-title"><AlertTriangle size={20}/><b>{result.title}</b></div><ul>{result.reasons.map((r,i)=><li key={i}>{r}</li>)}</ul><p>এটি কেবল প্রাথমিক স্থানীয় বিশ্লেষণ; নিশ্চিত নিরাপত্তা বা অপরাধের প্রমাণ নয়।</p></div>}
+          {result && <div className={"result-card "+result.level}><div className="result-title">{result.level === "unknown" ? <ShieldCheck size={20}/> : <AlertTriangle size={20}/>}<b>{result.title}</b></div>{result.reasons.length > 0 && <ul>{result.reasons.map((r,i)=><li key={i}>{r}</li>)}</ul> }</div>}
         </div></div>
       </section>
       <section className="steps"><div className="section-heading"><span className="eyebrow">সচেতনতার ৩ ধাপ</span><h2>নিরাপদ থাকার সহজ অভ্যাস</h2></div><div className="step-grid"><article><span>01</span><h3>থামুন</h3><p>অচেনা লিংক, কল বা জরুরি পেমেন্ট অনুরোধে তাড়াহুড়ো করবেন না।</p></article><article><span>02</span><h3>যাচাই করুন</h3><p>অফিসিয়াল অ্যাপ বা ওয়েবসাইট থেকে তথ্য মিলিয়ে নিন।</p></article><article><span>03</span><h3>রিপোর্ট করুন</h3><p>প্রতারণার শিকার হলে দ্রুত সরকারি চ্যানেলে জানান।</p></article></div></section>
